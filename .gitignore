@@ -1,0 +1,21 @@
+node_modules/
+.env
+.env.local
+
+# Output render & media berat
+*.mov
+*.mp4
+*.webm
+*.mkv
+renders/
+output/
+exports/
+temp/
+tmp/
+
+# Sampah sistem & editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

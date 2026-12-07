@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesin Krayon Studio — Generator Aset 2D Krayon & Animator Greenscreen MP4</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">🖍️</div>
+      <div>
+        <h1>Mesin Krayon Studio</h1>
+        <p class="subtitle">Generator Aset Mainan 2D Coretan Krayon (PNG) &amp; Animasi Greenscreen (MP4)</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="mode-switch" role="tablist" aria-label="Mode Pembuatan Aset">
+        <button class="mode-btn active" data-mode="instant" role="tab" aria-selected="true">✨ Mesin Krayon Instan</button>
+        <button class="mode-btn" data-mode="notes" role="tab" aria-selected="false">🎵 Kustom Not Balok</button>
+        <button class="mode-btn" data-mode="paranada" role="tab" aria-selected="false">🎼 Paranada 3D</button>
+        <button class="mode-btn" data-mode="ai" role="tab" aria-selected="false">🤖 Mode AI (Gemini)</button>
+        <button class="mode-btn" data-mode="upload" role="tab" aria-selected="false">📤 Upload PNG</button>
+      </div>
+      <div id="encoderBadge" class="encoder-badge" title="Status encoder video MP4">⏳ Mengecek Encoder...</div>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Studio -->
+  <main id="classicStudioGrid" class="studio-grid">
+    <!-- LEFT PANEL: Brief Input, Catalog, Style & Asset Library -->
+    <section class="panel panel-left">
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>1. Brief Singkat Aset</h2>
+          <span class="pill-tag">2D Krayon</span>
+        </div>
+
+        <!-- Instant Mode -->
+        <div id="modeInstantPanel">
+          <label for="briefInput" class="field-label">Ceritakan mainan yang ingin dibuat:</label>
+          <textarea
+            id="briefInput"
+            rows="3"
+            placeholder="Contoh: pesawat mainan merah biru terbang cepat, awan tersenyum lucu, balok lego warna-warni, not balok musik ungu berkilau..."
+          >pesawat mainan warna merah biru ceria</textarea>
+
+          <div class="btn-row">
+            <button id="btnGenerate" class="btn btn-primary">🖍️ Buat Aset Krayon</button>
+            <button id="btnRandomSeed" class="btn btn-secondary" title="Gambar ulang dengan coretan tangan berbeda">🎲 Variasi Baru</button>
+          </div>
+
+          <div class="quick-header">
+            <span>Pilih Cepat Mainan:</span>
+            <button id="btnToggleCatalog" class="link-btn">Lihat semua (28) ▾</button>
+          </div>
+          <div id="quickChips" class="chip-grid"></div>
+        </div>
+
+        <!-- Custom Musical Note Builder Mode (1-5 Symbols + Per-Note #HEX) -->
+        <div id="modeNotesPanel" class="hidden">
+          <label class="field-label">Klik simbol untuk menambah ke kombinasi (1–5 not):</label>
+          <div id="noteSymbolPalette" class="note-palette-grid"></div>
+
+          <label for="selNoteLayout" class="field-label">Susunan Kombinasi Not:</label>
+          <select id="selNoteLayout">
+            <option value="wave" selected>〰️ Gelombang Naik-Turun</option>
+            <option value="row">➡️ Sejajar Rapi</option>
+            <option value="arc">🌈 Melengkung Atas</option>
+          </select>
+
+          <div class="quick-header">
+            <span>Urutan Not Aktif (<span id="noteSlotCount">0</span>/5):</span>
+            <button id="btnClearNoteSlots" class="link-btn" type="button">Reset</button>
+          </div>
+          <div id="noteSlotList" class="note-slot-list"></div>
+
+          <div class="quick-header">
+            <span>Kombinasi Cepat:</span>
+          </div>
+          <div class="chip-grid" id="noteQuickCombos">
+            <button type="button" class="chip" data-combo="single-black">♩ 1 Not Hitam</button>
+            <button type="button" class="chip" data-combo="treble-2">𝄞 + 2 Not</button>
+            <button type="button" class="chip" data-combo="melody-4">🌈 Melodi 4 Not</button>
+            <button type="button" class="chip" data-combo="all-black">🎹 3 Not Hitam</button>
+          </div>
+
+          <button id="btnRenderCustomNotes" class="btn btn-primary btn-full" type="button">🎵 Render Not Balok Kustom</button>
+        </div>
+
+        <!-- AI Mode (Optional Gemini Image API) -->
+        <div id="modeAiPanel" class="hidden">
+          <label for="aiBriefInput" class="field-label">Brief bebas untuk AI Krayon 2D:</label>
+          <textarea
+            id="aiBriefInput"
+            rows="3"
+            placeholder="Contoh: mainan gajah kayu dengan roda warna pastel, atau kastil balok anak-anak..."
+          >mainan pesawat kayu warna merah kuning gaya coretan krayon anak</textarea>
+
+          <label for="geminiKeyInput" class="field-label">Gemini API Key (disimpan lokal di browser):</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+
+          <label for="geminiModelSelect" class="field-label">Model Gambar:</label>
+          <select id="geminiModelSelect">
+            <option value="gemini-2.5-flash-image">gemini-2.5-flash-image (Cepat &amp; Tajam)</option>
+            <option value="gemini-2.0-flash-exp-image-generation">gemini-2.0-flash-exp-image-generation</option>
+          </select>
+
+          <button id="btnGenerateAI" class="btn btn-primary btn-full">🤖 Generate dengan Gemini AI</button>
+          <p class="hint-text">Background putih otomatis dihapus menjadi PNG transparan &amp; langsung bisa dianimasikan ke MP4 greenscreen!</p>
+        </div>
+
+        <!-- Upload Mode -->
+        <div id="modeUploadPanel" class="hidden">
+          <label class="upload-dropzone" id="uploadDropzone">
+            <input type="file" id="uploadFileInput" accept="image/png,image/jpeg,image/webp" hidden />
+            <span class="upload-icon">🖼️</span>
+            <strong>Klik atau tarik gambar PNG/JPG ke sini</strong>
+            <small>Untuk langsung dianimasikan &amp; diekspor jadi MP4 Greenscreen</small>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkUploadRemoveBg" checked />
+            <span>Hapus otomatis latar putih jadi transparan</span>
+          </label>
+        </div>
+
+        <!-- Crayon Style Controls -->
+        <div class="divider"></div>
+        <h3 class="mini-title">Contoh Style (Upload Referensi)</h3>
+        <div class="style-ref-box">
+          <label class="style-ref-upload" for="styleRefInput">
+            <input type="file" id="styleRefInput" accept="image/png,image/jpeg,image/webp" hidden />
+            <span>🎨 Upload Gambar Contoh Style</span>
+          </label>
+          <div id="styleRefPreviewWrap" class="style-ref-preview hidden">
+            <img id="styleRefThumb" alt="Contoh Style" />
+            <div class="style-ref-meta">
+              <div id="styleRefSwatches" class="swatch-row"></div>
+              <div class="style-ref-actions">
+                <label class="checkbox-row compact">
+                  <input type="checkbox" id="chkUseStyleRef" checked />
+                  <span>Terapkan style ini</span>
+                </label>
+                <button id="btnClearStyleRef" class="link-btn" type="button">Hapus</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-title">Gaya &amp; Warna Gambar</h3>
+        <label for="selRenderStyle" class="field-label">Style Gambar</label>
+        <select id="selRenderStyle">
+          <option value="crayon" selected>🖍️ Coretan Krayon (Tekstur Lilin)</option>
+          <option value="crayon_kids">🖍️ Crayon Kids Drawing (Arsiran Anak)</option>
+          <option value="scribble">✏️ Scribble Anak (Tanpa Outline Hitam)</option>
+          <option value="flat">🎨 Warna Flat / Solid (Non-Krayon)</option>
+          <option value="spidol">🖊️ Spidol Bersih (Non-Krayon)</option>
+          <option value="sketsa">📝 Sketsa Garis / Line Art</option>
+        </select>
+
+        <div id="crayonKidsControls" class="single-color-box hidden" style="margin-top:8px">
+          <label class="checkbox-row" style="margin-top:0">
+            <input type="checkbox" id="chkKidsPaperBase" checked />
+            <span><strong>Dasar Kertas Putih Dalam Bentuk</strong> (#FFFDF7 Anti-Spill)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkKidsWarmPalette" checked />
+            <span>Palet Hangat Crayon Kids</span>
+          </label>
+          <div class="slider-group" style="margin-top:8px">
+            <div class="slider-row">
+              <label for="rngKidsHatchDensity">Kepadatan Arsiran</label>
+              <span id="valKidsHatchDensity">75%</span>
+            </div>
+            <input id="rngKidsHatchDensity" type="range" min="30" max="100" step="1" value="75" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="rngKidsWaxGrain">Tekstur Lilin</label>
+              <span id="valKidsWaxGrain">65%</span>
+            </div>
+            <input id="rngKidsWaxGrain" type="range" min="0" max="100" step="1" value="65" />
+          </div>
+          <div class="slider-group" style="margin-bottom:0">
+            <div class="slider-row">
+              <label for="rngKidsWobble">Wobble Goresan</label>
+              <span id="valKidsWobble">55%</span>
+            </div>
+            <input id="rngKidsWobble" type="range" min="0" max="100" step="1" value="55" />
+          </div>
+        </div>
+
+        <div class="single-color-box">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkSingleColor" />
+            <span><strong>Satu Warna Saja</strong> (Kode #HEX)</span>
+          </label>
+          <div id="singleColorControls" class="single-color-controls hidden">
+            <div class="color-picker-row">
+              <input type="color" id="inpSingleColor" value="#E54842" title="Pilih satu warna" />
+              <input type="text" id="inpSingleColorHex" class="hex-input" value="#E54842" maxlength="7" placeholder="#E54842" title="Ketik kode warna HEX" />
+              <div class="quick-color-dots" id="quickColorDots">
+                <button type="button" class="qdot" data-color="#E54842" style="background:#E54842" title="Merah"></button>
+                <button type="button" class="qdot" data-color="#3588DB" style="background:#3588DB" title="Biru"></button>
+                <button type="button" class="qdot" data-color="#F7C931" style="background:#F7C931" title="Kuning"></button>
+                <button type="button" class="qdot" data-color="#F38229" style="background:#F38229" title="Oranye"></button>
+                <button type="button" class="qdot" data-color="#9452B8" style="background:#9452B8" title="Ungu"></button>
+                <button type="button" class="qdot" data-color="#EC6A99" style="background:#EC6A99" title="Pink"></button>
+                <button type="button" class="qdot" data-color="#000000" style="background:#000000" title="Hitam"></button>
+                <button type="button" class="qdot" data-color="#FAF6EC" style="background:#FAF6EC" title="Putih"></button>
+              </div>
+            </div>
+            <label class="checkbox-row compact">
+              <input type="checkbox" id="chkSingleColorOutline" />
+              <span>Garis tepi juga ikut satu warna</span>
+            </label>
+          </div>
+          <div class="outline-hex-row">
+            <label for="inpOutlineHex" class="field-label" style="margin:0">Garis Tepi (#HEX):</label>
+            <input type="color" id="inpOutlineColor" value="#111111" title="Pilih warna garis tepi" />
+            <input type="text" id="inpOutlineHex" class="hex-input" value="#111111" maxlength="7" placeholder="#111111" />
+          </div>
+        </div>
+
+        <div class="slider-group" style="margin-top:10px">
+          <div class="slider-row">
+            <label for="rngRoughness">Kekasaran Coretan</label>
+            <span id="valRoughness">1.0x</span>
+          </div>
+          <input id="rngRoughness" type="range" min="0.5" max="1.7" step="0.1" value="1.0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="rngStroke">Ketebalan Krayon</label>
+            <span id="valStroke">1.0x</span>
+          </div>
+          <input id="rngStroke" type="range" min="0.7" max="1.4" step="0.1" value="1.0" />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkPaperCutout" />
+          <span>Efek Guntingan Kertas Putih (Sticker Cutout)</span>
+        </label>
+      </div>
+
+      <!-- Asset Library / Starter Pack -->
+      <div class="panel-card library-card">
+        <div class="card-header">
+          <h2>Koleksi Aset Film</h2>
+          <button id="btnStarterPack" class="link-btn" title="Generate otomatis 6 aset utama film anak sekaligus">⚡ Buat Paket 6 Aset</button>
+        </div>
+        <div id="assetLibrary" class="library-grid">
+          <p class="empty-note">Aset yang kamu buat akan tersimpan di sini selama sesi.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER PANEL: Live Stage, Preview Modes & Quick Downloads -->
+    <section class="panel panel-center">
+      <div class="stage-toolbar">
+        <div class="bg-tabs" role="group" aria-label="Mode Latar Preview">
+          <button class="bg-tab active" data-bg="greenscreen">🟩 Greenscreen</button>
+          <button class="bg-tab" data-bg="transparent">🏁 PNG Transparan</button>
+          <button class="bg-tab" data-bg="paper">📄 Kertas Gambar</button>
+          <button class="bg-tab" data-bg="world">🏞️ Dunia (Upload)</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="dim-switch" role="group" aria-label="Mode 2D atau 3D">
+            <button type="button" class="dim-btn" data-dim="2d" title="Tampilan 2D murni (datar tanpa ketebalan/perspektif 3D)">🖼️ 2D</button>
+            <button type="button" class="dim-btn active" data-dim="3d" title="Tampilan 3D Perspektif dengan ketebalan & orbit kamera">🧊 3D</button>
+          </div>
+          <button id="btnDrawPathMode" class="btn btn-secondary" style="padding:6px 11px;font-size:0.8rem" title="Gambar langsung jalur/panah arah gerakan di layar">✏️ Gambar Arah Gerak</button>
+          <div id="parsedBadges" class="parsed-badges"></div>
+        </div>
+      </div>
+
+      <div id="drawPathBanner" class="draw-path-banner hidden">
+        <span>✏️ <strong>Mode Gambar Jalur:</strong> Klik &amp; geser di layar untuk membuat arah panah (bisa 1 atau 2 jalur kiri/kanan).</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button id="btnUndoDrawnPath" class="btn btn-secondary" style="padding:4px 9px;font-size:0.76rem">↩️ Undo</button>
+          <button id="btnClearDrawnPath" class="btn btn-secondary" style="padding:4px 9px;font-size:0.76rem">🗑️ Hapus</button>
+          <button id="btnFinishDrawPath" class="btn btn-primary" style="padding:4px 11px;font-size:0.76rem">✅ Selesai &amp; Putar</button>
+        </div>
+      </div>
+
+      <div class="stage-frame">
+        <canvas id="stageCanvas" width="960" height="540"></canvas>
+        <canvas id="stageCanvas2D" width="960" height="540" class="hidden"></canvas>
+        <canvas id="guideOverlayCanvas" width="960" height="540"></canvas>
+        <div id="stageOverlay" class="stage-overlay hidden">
+          <div class="spinner"></div>
+          <span id="stageOverlayText">Menggambar dengan krayon...</span>
+        </div>
+      </div>
+
+      <!-- Playback Bar -->
+      <div class="playback-bar">
+        <button id="btnPlayPause" class="btn-icon" title="Putar / Jeda Animasi">⏸️</button>
+        <input id="timelineScrubber" type="range" min="0" max="1000" value="0" aria-label="Timeline Animasi" />
+        <span id="timeDisplay" class="time-display">0.0s / 4.0s</span>
+      </div>
+
+      <!-- Primary Export Actions -->
+      <div class="export-bar export-bar-4">
+        <button id="btnDownloadPng" class="btn btn-png">
+          <span>🖼️</span>
+          <div>
+            <strong>Unduh PNG Transparan</strong>
+            <small>1024×1024 px • Tanpa latar</small>
+          </div>
+        </button>
+        <button id="btnDownloadStill4K" class="btn btn-still4k">
+          <span>🟩</span>
+          <div>
+            <strong>PNG Still 4K Greenscreen</strong>
+            <small id="png4kSummaryLabel">3840×2160 • Diam &amp; tajam 4K</small>
+          </div>
+        </button>
+        <button id="btnExportMp4" class="btn btn-mp4">
+          <span>🎬</span>
+          <div>
+            <strong>Export MP4 Greenscreen</strong>
+            <small id="mp4SummaryLabel">1280×720 • 25fps • 8 detik • #00FF00</small>
+          </div>
+        </button>
+        <button id="btnExportProResClassic" class="btn btn-prores">
+          <span>🎞️</span>
+          <div>
+            <strong>Export ProRes 422 (.mov)</strong>
+            <small id="proresSummaryLabel">3996×2160 • 25fps • 8 detik • #00FF00</small>
+          </div>
+        </button>
+      </div>
+
+      <div class="prores-res-bar">
+        <label for="selProResRes" class="field-label" style="margin:0">Resolusi ProRes 422 (.mov):</label>
+        <select id="selProResRes">
+          <option value="3996x2160" selected>3996×2160 (25fps • 4K DCI)</option>
+          <option value="1920x1080">1920×1080 (25fps • Full HD)</option>
+        </select>
+      </div>
+
+      <!-- Export Progress Bar -->
+      <div id="exportProgressWrap" class="progress-wrap hidden">
+        <div class="progress-info">
+          <span id="exportProgressText">Merender video...</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <strong id="exportProgressPct">0%</strong>
+            <button id="btnCancelExportClassic" type="button" class="link-btn hidden" style="color:#e54842">Batal</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="exportProgressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="toastArea" class="toast-area" aria-live="polite"></div>
+    </section>
+
+    <!-- RIGHT PANEL: Motion Animation & MP4 Greenscreen Export Settings -->
+    <section class="panel panel-right">
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>2. Animasi Gerak Mainan</h2>
+          <span class="pill-tag pill-green">Chroma Key</span>
+        </div>
+
+        <div id="animPresetGrid" class="anim-grid"></div>
+
+        <div class="divider"></div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="rngScale">Ukuran Aset di Layar</label>
+            <span id="valScale">62%</span>
+          </div>
+          <input id="rngScale" type="range" min="0.25" max="0.95" step="0.02" value="0.62" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="rngIntensity">Intensitas Gerakan</label>
+            <span id="valIntensity">100%</span>
+          </div>
+          <input id="rngIntensity" type="range" min="0.2" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="rngMotionDuration">Durasi Gerakan (Masuk → Atas)</label>
+            <span id="valMotionDuration">4.4 dtk (55%)</span>
+          </div>
+          <input id="rngMotionDuration" type="range" min="0.2" max="0.95" step="0.05" value="0.55" />
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-title">Arah Gerakan Panah (Upload)</h3>
+        <label class="style-ref-upload" for="arrowPathInput">
+          <input type="file" id="arrowPathInput" accept="image/png,image/jpeg,image/webp" hidden />
+          <span>🏹 Upload Gambar Tanda Panah</span>
+        </label>
+        <div id="arrowPathInfoWrap" class="world-bg-info hidden">
+          <img id="arrowPathThumb" alt="Jalur Panah" />
+          <div class="world-bg-meta">
+            <strong id="arrowPathLabel">🏹 Jalur Panah Terdeteksi</strong>
+            <div class="style-ref-actions">
+              <small style="color:var(--muted)">🟢 Mulai → 🔴 Ujung</small>
+              <button id="btnClearArrowPath" class="link-btn" type="button">Hapus</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-title">Background Dunia (Upload)</h3>
+        <label class="style-ref-upload" for="worldBgInput">
+          <input type="file" id="worldBgInput" accept="image/png,image/jpeg,image/webp" hidden />
+          <span>🏞️ Upload Gambar Background Dunia</span>
+        </label>
+        <div id="worldBgInfoWrap" class="world-bg-info hidden">
+          <img id="worldBgThumb" alt="Background Dunia" />
+          <div class="world-bg-meta">
+            <strong id="worldBgLabel">🌍 Dunia Cerita</strong>
+            <div class="style-ref-actions">
+              <label class="checkbox-row compact">
+                <input type="checkbox" id="chkExportWithWorld" />
+                <span>Export MP4 pakai Dunia ini</span>
+              </label>
+              <button id="btnClearWorldBg" class="link-btn" type="button">Hapus</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkLineBoil" checked />
+          <span><strong>Stop-Motion Line Boil</strong> (garis krayon bergetar hidup 8fps)</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkShowTrail" checked />
+          <span>Jejak garis putus-putus (untuk animasi Terbang)</span>
+        </label>
+      </div>
+
+      <div class="panel-card" id="card3DControls">
+        <div class="card-header">
+          <h2>🧊 3D Perspektif &amp; Kamera</h2>
+          <button id="btnReset3D" class="link-btn" type="button">Reset 3D</button>
+        </div>
+
+        <div class="preset-pills-3d" id="preset3DPills">
+          <button type="button" class="chip active" data-3d="normal">Normal</button>
+          <button type="button" class="chip" data-3d="serong">Serong 3D</button>
+          <button type="button" class="chip" data-3d="iso">Isometrik</button>
+          <button type="button" class="chip" data-3d="hero">Dari Bawah</button>
+          <button type="button" class="chip" data-3d="wide">Lensa Lebar</button>
+        </div>
+
+        <div class="slider-group" style="margin-top:8px">
+          <div class="slider-row">
+            <label for="rngFov3D">Sudut Lensa (FOV)</label>
+            <span id="valFov3D">48°</span>
+          </div>
+          <input id="rngFov3D" type="range" min="25" max="95" step="1" value="48" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="rngRotX3D">Putar X (Tilt)</label>
+              <span id="valRotX3D">0°</span>
+            </div>
+            <input id="rngRotX3D" type="range" min="-65" max="65" step="1" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="rngRotY3D">Putar Y (Serong)</label>
+              <span id="valRotY3D">0°</span>
+            </div>
+            <input id="rngRotY3D" type="range" min="-65" max="65" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="rngRotZ3D">Putar Z (Miring)</label>
+              <span id="valRotZ3D">0°</span>
+            </div>
+            <input id="rngRotZ3D" type="range" min="-180" max="180" step="2" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="rngExtrude3D">Ketebalan 3D</label>
+              <span id="valExtrude3D">0.06</span>
+            </div>
+            <input id="rngExtrude3D" type="range" min="0" max="0.16" step="0.01" value="0.06" />
+          </div>
+        </div>
+        <p class="hint-text">Tips: Anda juga bisa <strong>klik &amp; geser langsung di atas layar</strong> untuk memutar perspektif 3D aset secara bebas!</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>3. Pengaturan MP4 Greenscreen</h2>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="selResolution" class="field-label">Resolusi Video</label>
+            <select id="selResolution">
+              <option value="1280x720" selected>HD 720p (16:9)</option>
+              <option value="1920x1080">Full HD 1080p (16:9)</option>
+              <option value="3840x2160">4K UHD 2160p (16:9)</option>
+              <option value="3996x2160">4K DCI Flat (3996×2160)</option>
+              <option value="1080x1080">Persegi (1:1)</option>
+              <option value="1080x1920">Vertikal (9:16)</option>
+            </select>
+          </div>
+          <div>
+            <label for="selDuration" class="field-label">Durasi Loop</label>
+            <select id="selDuration">
+              <option value="2">2 detik</option>
+              <option value="3">3 detik</option>
+              <option value="4">4 detik</option>
+              <option value="6">6 detik</option>
+              <option value="8" selected>8 detik</option>
+              <option value="10">10 detik</option>
+              <option value="12">12 detik</option>
+              <option value="15">15 detik</option>
+              <option value="20">20 detik</option>
+              <option value="30">30 detik</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="selFps" class="field-label">Frame Rate (FPS)</label>
+            <select id="selFps">
+              <option value="12">12 fps (Stop-Motion)</option>
+              <option value="24">24 fps (Film)</option>
+              <option value="25" selected>25 fps (PAL / Broadcast)</option>
+              <option value="30">30 fps (Halus)</option>
+            </select>
+          </div>
+          <div>
+            <label for="selChroma" class="field-label">Warna Greenscreen</label>
+            <select id="selChroma">
+              <option value="#00FF00" selected>Pure Green (#00FF00)</option>
+              <option value="#00B140">Studio Green (#00B140)</option>
+              <option value="#0000FF">Blue Screen (#0000FF)</option>
+              <option value="#000000">Pure Black (#000000)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>Tips Editing Film:</strong> Di CapCut / Premiere Pro / DaVinci Resolve, aktifkan <em>Chroma Key / Ultra Key</em> dan pilih warna hijau latar belakang. Nyalakan <em>Efek Guntingan Kertas</em> jika ingin tampilan kolase buku cerita yang super rapi saat di-key!
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PARANADA 3D (MUSIC SHEET) STUDIO VIEW -->
+  <section id="paranadaStudioView" class="paranada-grid hidden" aria-label="Paranada 3D Music Sheet Studio">
+    <!-- LEFT: 3D Spline, Control Points, Reference Guide, Z-Split & JSON Presets -->
+    <section class="panel">
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>1. Jalur Spline 3D (X-Y-Z)</h2>
+          <span class="pill-tag pill-blue">Three.js</span>
+        </div>
+        <div class="chip-grid" id="pSplinePresetPills">
+          <button type="button" class="chip" data-spline="s_curve">Kurva S Perspektif</button>
+          <button type="button" class="chip active" data-spline="z_wrap">Spiral Z-Wrap Figur</button>
+          <button type="button" class="chip" data-spline="diagonal_cloud">Menyapu Diagonal Awan</button>
+          <button type="button" class="chip" data-spline="arc_sun">Melengkung ke Matahari</button>
+        </div>
+
+        <div class="quick-header">
+          <span>Titik Jalur (Geser gizmo 3D atau isi X/Y/Z):</span>
+          <button id="pBtnAddMidPoint" class="link-btn" type="button">+ Titik Tengah</button>
+        </div>
+        <div id="pControlPointsList" class="p-points-list"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>2. Z-Depth Split (Front &amp; Back)</h2>
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="pRngZSplit">Posisi Bidang Z-Split (Figur)</label>
+            <span id="pValZSplit">0.0</span>
+          </div>
+          <input id="pRngZSplit" type="range" min="-5" max="5" step="0.1" value="0" />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="pChkZSplitGuide" checked />
+          <span>Tampilkan bidang pembatas Z di viewport (non-render)</span>
+        </label>
+        <label for="pSelRenderPass" class="field-label">Mode Render Pass:</label>
+        <select id="pSelRenderPass">
+          <option value="full" selected>Full Combined (Utuh)</option>
+          <option value="front">Front Pass Only (Z ≥ Z_split)</option>
+          <option value="back">Back Pass Only (Z &lt; Z_split)</option>
+        </select>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>2B. Mirroring &amp; Latency</h2>
+          <span class="pill-tag pill-blue">Echo Ribbon</span>
+        </div>
+        <label class="checkbox-row" style="margin-top:0">
+          <input type="checkbox" id="pChkMirrorEnabled" />
+          <span><strong>Aktifkan Mirror</strong> (Pita Kiri-Kanan / Helix)</span>
+        </label>
+        <div id="pMirrorControlsGroup" class="hidden" style="margin-top:8px">
+          <label for="pSelMirrorMode" class="field-label" style="margin-top:0">Mode Mirror:</label>
+          <select id="pSelMirrorMode">
+            <option value="mirror_x" selected>Mirror X (Simetris Kiri-Kanan)</option>
+            <option value="mirror_y">Mirror Y (Refleksi Atas-Bawah)</option>
+            <option value="helix_180">Double Helix 180° (Rotasi Y)</option>
+          </select>
+          <label class="checkbox-row">
+            <input type="checkbox" id="pChkMirrorKeepNoteDir" checked />
+            <span>Jaga Arah Simbol Not (Anti-Flip Kunci G &amp; Bendera)</span>
+          </label>
+
+          <div class="form-grid-2" style="margin-top:6px">
+            <div>
+              <label for="pSelMirrorLatencyMode" class="field-label" style="margin-top:0">Mode Latency</label>
+              <select id="pSelMirrorLatencyMode">
+                <option value="seconds" selected>Detik (s)</option>
+                <option value="beat">Sync Beat (BPM)</option>
+              </select>
+            </div>
+            <div id="pMirrorLatBeatWrap" class="hidden">
+              <label for="pSelMirrorLatencyBeat" class="field-label" style="margin-top:0">Jeda Beat</label>
+              <select id="pSelMirrorLatencyBeat">
+                <option value="0.5">0.5 Beat</option>
+                <option value="1" selected>1 Beat</option>
+                <option value="2">2 Beat</option>
+                <option value="4">4 Beat</option>
+              </select>
+            </div>
+            <div id="pMirrorLatSecWrap">
+              <div class="slider-row" style="margin-bottom:2px">
+                <label for="pRngMirrorLatencySec">Jeda</label>
+                <span id="pValMirrorLatency">0.40s (10f)</span>
+              </div>
+              <input id="pRngMirrorLatencySec" type="range" min="0" max="4" step="0.04" value="0.4" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="pChkMirrorAutoExtend" checked />
+            <span>Auto-Extend Durasi (Utama + Latency)</span>
+          </label>
+
+          <div class="form-grid-2" style="margin-top:6px">
+            <div class="slider-group">
+              <div class="slider-row"><label for="pRngMirrorZOffset">Z-Offset</label><span id="pValMirrorZOffset">0.15</span></div>
+              <input id="pRngMirrorZOffset" type="range" min="-2" max="2" step="0.05" value="0.15" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-row"><label for="pRngMirrorOpacity">Opasitas Echo</label><span id="pValMirrorOpacity">85%</span></div>
+              <input id="pRngMirrorOpacity" type="range" min="20" max="100" step="5" value="85" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="slider-group">
+              <div class="slider-row"><label for="pRngMirrorScale">Skala Echo</label><span id="pValMirrorScale">100%</span></div>
+              <input id="pRngMirrorScale" type="range" min="50" max="120" step="5" value="100" />
+            </div>
+            <div>
+              <label for="pSelMirrorTarget" class="field-label" style="margin-top:0">Target Render</label>
+              <select id="pSelMirrorTarget">
+                <option value="both" selected>Utama + Mirror</option>
+                <option value="main">Utama Saja</option>
+                <option value="mirror">Mirror Saja</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>3. Reference Background Guide</h2>
+        </div>
+        <label class="style-ref-upload" for="pRefUploadInput">
+          <input type="file" id="pRefUploadInput" accept="image/png,image/jpeg,image/webp" hidden />
+          <span>🖼️ Unggah Referensi Latar (Non-Render)</span>
+        </label>
+        <div class="slider-group" style="margin-top:8px">
+          <div class="slider-row">
+            <label for="pRngRefOpacity">Opasitas Referensi</label>
+            <span id="pValRefOpacity">55%</span>
+          </div>
+          <input id="pRngRefOpacity" type="range" min="0" max="100" step="5" value="55" />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="pChkFrameGuide" checked />
+          <span>Overlay Frame Guide 3996×2160 (1.85:1)</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="pChkCrosshair" checked />
+          <span>Grid Horizon + Crosshair Tengah</span>
+        </label>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>4. Manajemen Preset Koreografi</h2>
+        </div>
+        <div class="btn-row" style="grid-template-columns:1fr 1fr;margin-top:0">
+          <button id="pBtnSaveJson" class="btn btn-secondary" type="button">💾 Simpan Preset (.json)</button>
+          <label class="btn btn-secondary" for="pInpLoadJson" style="margin:0;cursor:pointer">
+            📂 Muat Preset (.json)
+            <input type="file" id="pInpLoadJson" accept=".json,application/json" hidden />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: 1.85:1 3D Viewport, Playback, ProRes 422 Export & Progress -->
+    <section class="panel">
+      <div class="stage-toolbar">
+        <div id="pFfmpegBadge" class="encoder-badge">⏳ Mengecek FFmpeg ProRes 422...</div>
+        <div class="parsed-badges">
+          <span class="badge">3996×2160 (1.85:1) • 25 fps</span>
+          <span class="badge">Clean Luminous White (#FFFFFF)</span>
+        </div>
+      </div>
+
+      <div id="pViewportWrap" class="p-viewport-wrap">
+        <img id="pRefBgImg" class="p-ref-bg hidden" alt="Reference Guide" />
+        <canvas id="paranadaCanvas" width="999" height="540"></canvas>
+        <div id="pFrameGuideOverlay" class="p-frame-guide">
+          <span class="p-frame-tag">SAFE FRAME 3996×2160 (1.85:1 DCI FLAT) — NON-RENDERED</span>
+        </div>
+        <div id="pCrosshairOverlay" class="p-crosshair"></div>
+      </div>
+
+      <div class="playback-bar">
+        <button id="pBtnPlayPause" class="btn-icon" title="Putar / Jeda">⏸️</button>
+        <input id="pTimelineScrubber" type="range" min="0" max="1000" value="480" aria-label="Timeline Paranada 3D" />
+        <span id="pTimeDisplay" class="time-display" style="min-width:128px">0.00s / 6.0s</span>
+      </div>
+
+      <div class="p-render-bar">
+        <button id="pBtnRenderProRes" class="btn btn-mp4" type="button">
+          <span>🎬</span>
+          <div>
+            <strong>Render ProRes 422 (.mov)</strong>
+            <small>3996×2160 • 25fps • yuv422p10le</small>
+          </div>
+        </button>
+        <button id="pBtnRenderBatch" class="btn btn-still4k" type="button">
+          <span>🪞</span>
+          <div>
+            <strong>Batch Render Front + Back</strong>
+            <small>2 Pass tersinkron (*_FRONT &amp; *_BACK.mov)</small>
+          </div>
+        </button>
+        <button id="pBtnExportPngStill" class="btn btn-png" type="button">
+          <span>🖼️</span>
+          <div>
+            <strong>PNG Still Alpha (4K)</strong>
+            <small>3996×2160 Transparan</small>
+          </div>
+        </button>
+        <button id="pBtnExportPngSeq" class="btn btn-secondary" type="button">
+          <span>📁</span>
+          <div>
+            <strong>PNG Sequence (Alpha)</strong>
+            <small>Simpan frame berurutan ke /renders</small>
+          </div>
+        </button>
+      </div>
+
+      <div id="pProgressWrap" class="progress-wrap hidden">
+        <div class="progress-info">
+          <span id="pProgressText">Menyiapkan render offline...</span>
+          <div style="display:flex;gap:10px;align-items:center">
+            <strong id="pProgressPct">0%</strong>
+            <button id="pBtnCancelRender" class="link-btn" style="color:#c62828" type="button">Batal</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="pProgressFill" class="progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div id="pRenderResultArea" class="p-result-area"></div>
+      <div id="pToastArea" class="toast-area" aria-live="polite"></div>
+    </section>
+
+    <!-- RIGHT: Luminous Visual, Camera, Choreography, Wind Wave, Note Sequence & Render Options -->
+    <section class="panel">
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>5. Gaya Luminous White &amp; Pita</h2>
+          <span class="pill-tag pill-green">Non-Crayon</span>
+        </div>
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngGlowInt">Glow Intensity</label><span id="pValGlowInt">0.75</span></div>
+            <input id="pRngGlowInt" type="range" min="0" max="1" step="0.05" value="0.75" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngGlowRad">Glow Radius</label><span id="pValGlowRad">1.35</span></div>
+            <input id="pRngGlowRad" type="range" min="0.5" max="2.5" step="0.05" value="1.35" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngDepthFade">Depth Fade (-Z)</label><span id="pValDepthFade">35%</span></div>
+            <input id="pRngDepthFade" type="range" min="0" max="1" step="0.05" value="0.35" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngLineThick">Ketebalan Garis</label><span id="pValLineThick">0.018</span></div>
+            <input id="pRngLineThick" type="range" min="0.008" max="0.04" step="0.002" value="0.018" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngStaffHeight">Jarak 5 Garis</label><span id="pValStaffHeight">0.56</span></div>
+            <input id="pRngStaffHeight" type="range" min="0.25" max="1.1" step="0.02" value="0.56" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngNoteScale">Skala Not Balok</label><span id="pValNoteScale">0.72</span></div>
+            <input id="pRngNoteScale" type="range" min="0.3" max="1.4" step="0.02" value="0.72" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-header" style="margin-bottom:6px">
+          <h3 class="mini-title" style="margin:0">Fisika Pita &amp; Kamera 3D</h3>
+          <button id="pBtnResetCam" class="link-btn" type="button">Reset Kamera</button>
+        </div>
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngTwist">Ribbon Twist</label><span id="pValTwist">18°</span></div>
+            <input id="pRngTwist" type="range" min="-90" max="90" step="2" value="18" />
+          </div>
+          <div>
+            <label for="pSelNoteOrient" class="field-label" style="margin-top:0">Orientasi Not</label>
+            <select id="pSelNoteOrient">
+              <option value="surface" selected>Surface-Aligned</option>
+              <option value="billboard">Semi-Billboard</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngFov">Camera FOV</label><span id="pValFov">55°</span></div>
+            <input id="pRngFov" type="range" min="30" max="85" step="1" value="55" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngHorizonTilt">Horizon Tilt</label><span id="pValHorizonTilt">0°</span></div>
+            <input id="pRngHorizonTilt" type="range" min="-25" max="25" step="1" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>6. Koreografi, Ekor &amp; Wind Wave</h2>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label for="pNumDuration" class="field-label" style="margin-top:0">Durasi Total (detik)</label>
+            <input id="pNumDuration" type="number" min="1" max="30" step="0.5" value="6" />
+          </div>
+          <div>
+            <label for="pSelEasing" class="field-label" style="margin-top:0">Kurva Easing</label>
+            <select id="pSelEasing">
+              <option value="smoothSweep" selected>Smooth Sweep</option>
+              <option value="easeInOut">Ease-In-Out</option>
+              <option value="linear">Linear</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2" style="margin-top:6px">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngRevealSpeed">Kecepatan Muncul</label><span id="pValRevealSpeed">1.0x</span></div>
+            <input id="pRngRevealSpeed" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div>
+            <label for="pSelTailMode" class="field-label" style="margin-top:0">Mode Ekor Pita</label>
+            <select id="pSelTailMode">
+              <option value="comet" selected>Comet Trail (Default)</option>
+              <option value="hold">Hold / Full Stay</option>
+            </select>
+          </div>
+        </div>
+        <div id="pTailCometGroup">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngTrailLen">Panjang Ekor (Trail Length %)</label><span id="pValTrailLen">60%</span></div>
+            <input id="pRngTrailLen" type="range" min="15" max="95" step="5" value="60" />
+          </div>
+          <label class="checkbox-row compact">
+            <input type="checkbox" id="pChkTailFade" checked />
+            <span>Tail Taper / Opacity Fade di ujung ekor</span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-title">Wind Wave (Gelombang Angin)</h3>
+        <div class="form-grid-2">
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngWaveAmp">Amplitude</label><span id="pValWaveAmp">0.14</span></div>
+            <input id="pRngWaveAmp" type="range" min="0" max="0.5" step="0.02" value="0.14" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row"><label for="pRngWaveFreq">Frequency</label><span id="pValWaveFreq">2.2</span></div>
+            <input id="pRngWaveFreq" type="range" min="0.5" max="5" step="0.1" value="2.2" />
+          </div>
+        </div>
+        <div class="slider-group">
+          <div class="slider-row"><label for="pRngWaveSpeed">Wave Speed</label><span id="pValWaveSpeed">1.4x</span></div>
+          <input id="pRngWaveSpeed" type="range" min="0" max="4" step="0.1" value="1.4" />
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>7. Not Balok, Ketukan &amp; Render Bg</h2>
+        </div>
+        <div id="pNotePalette" class="note-palette-grid"></div>
+        <div class="quick-header">
+          <span>Urutan Not (<span id="pNoteCount">0</span>/16):</span>
+        </div>
+        <div id="pNoteSeqList" class="note-slot-list" style="max-height:150px"></div>
+
+        <div class="form-grid-2" style="margin-top:8px">
+          <div>
+            <label for="pNumBpm" class="field-label" style="margin-top:0">Ketukan (BPM)</label>
+            <input id="pNumBpm" type="number" min="40" max="220" step="5" value="110" />
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center">
+            <label class="checkbox-row compact"><input type="checkbox" id="pChkPopIn" checked /><span>Pop-In Scale</span></label>
+            <label class="checkbox-row compact" style="margin-top:4px"><input type="checkbox" id="pChkBeatBounce" checked /><span>Beat Bounce</span></label>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="form-grid-2">
+          <div>
+            <label for="pSelRenderBg" class="field-label" style="margin-top:0">Background Render</label>
+            <select id="pSelRenderBg">
+              <option value="black" selected>Pure Black (#000000 • AE Screen/Add)</option>
+              <option value="green">Green Screen (#00FF00)</option>
+              <option value="blue">Blue Screen (#0000FF)</option>
+              <option value="alpha">Transparan (Alpha)</option>
+            </select>
+          </div>
+          <div>
+            <label for="pInpRenderName" class="field-label" style="margin-top:0">Nama File Output</label>
+            <input id="pInpRenderName" type="text" value="paranada-3d" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "mesin-krayon-studio",
+  "version": "2.0.0",
+  "description": "Mesin Krayon Studio + Paranada 3D (Three.js) & Local FFmpeg ProRes 422 4K Render Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "three": "^0.170.0"
+  }
+}
