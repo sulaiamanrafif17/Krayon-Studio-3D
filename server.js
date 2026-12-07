@@ -259,10 +259,20 @@ app.post('/api/render/cancel/:jobId', (req, res) => {
   res.json({ ok: true });
 });
 
-app.listen(PORT, '127.0.0.1', () => {
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log('==========================================================');
   console.log(`  Mesin Krayon Studio + Paranada 3D berjalan di:`);
   console.log(`  http://localhost:${PORT}/`);
   console.log(`  Folder output render: ${RENDERS_DIR}`);
   console.log('==========================================================');
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`[ERROR] Port ${PORT} sudah dipakai program lain (mungkin server studio sudah berjalan).`);
+    console.error(`        Buka http://localhost:${PORT}/ di browser, atau tutup jendela server lama lalu coba lagi.`);
+  } else {
+    console.error('[ERROR] Server gagal menyala:', err.message);
+  }
+  process.exit(1);
 });

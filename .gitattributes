@@ -1,0 +1,4 @@
+# Pastikan file .bat selalu memakai line ending Windows (CRLF) agar bisa dijalankan setelah clone
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
