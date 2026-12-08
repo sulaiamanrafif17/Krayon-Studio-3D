@@ -36,7 +36,11 @@ goto :deps_ok
 :install_deps
 echo.
 echo Menginstal dependensi Node.js - express dan three - sekali saja...
-call npm install --no-audit --no-fund
+if exist "package-lock.json" (
+  call npm ci --no-audit --no-fund
+) else (
+  call npm install --no-audit --no-fund
+)
 if errorlevel 1 goto :install_failed
 goto :deps_ok
 
